@@ -1,0 +1,38 @@
+import pandas as pd
+
+a = pd.read_csv("/mnt/data/day15_real_dataset_large.csv")
+
+d = {"nyc": "new york","ny": "new york","newyork": "new york","sanfrancisco": "san francisco",}
+
+def clean_data_project(e):
+    f = e.copy()
+
+    if "age" in f.columns:
+        f["age"] = pd.to_numeric(f["age"], errors="coerce")
+        f["age_missing"] = f["age"].isna().astype(int)
+        f["age"] = f["age"].fillna(f["age"].median())
+
+    if "income" in f.columns:
+        f["income"] = pd.to_numeric(f["income"], errors="coerce")
+        f["income_missing"] = f["income"].isna().astype(int)
+        f["income"] = f["income"].fillna(f["income"].median())
+        g = f["income"].quantile(0.99)
+        f["income"] = f["income"].clip(upper=g)
+
+    if "city" in f.columns:
+        f["city"] = f["city"].astype("string").str.strip().str.lower()
+        h = (f["city"].str.replace("-", " ", regex=False).str.replace(r"[^a-z\s]", "", regex=True).str.replace(r"\s+", " ", regex=True).str.strip())
+        i = h.str.replace(" ", "", regex=False)
+        f["city"] = i.map(d).fillna(h)
+
+    if "signup_time" in f.columns:
+        f["signup_time"] = pd.to_datetime(f["signup_time"], errors="coerce")
+        f["signup_time"] = f["signup_time"].dt.tz_localize("UTC", ambiguous="NaT", nonexistent="NaT")
+
+    return f
+
+b = clean_data_project(a)
+b.to_csv("/mnt/data/day15_cleaned.csv", index=False)
+
+print(b.head())
+print(b.info())
